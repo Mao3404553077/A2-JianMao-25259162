@@ -1,0 +1,426 @@
+================================================================================
+ PROG2004 Object Oriented Programming - Assessment 2
+ Theme Park Attraction and Visitor Management System
+ Jian Mao | 25259162
+================================================================================
+
+================================================================================
+ PART 1 - Modelling the park's people
+================================================================================
+
+>> Staff objects (private fields, readable through getters):
+ ID: 1001 | Name: Jian Mao           | Age: 34 | Role: Ride Operator      | Operates: not assigned
+ ID: 1002 | Name: Priya Nair         | Age: 41 | Role: Safety Inspector   | Operates: not assigned
+
+>> Visitor objects (each prints every detail):
+ ID: 5001 | Name: Alice Chen         | Age: 24 | Ticket: DAY_PASS
+ ID: 5002 | Name: Ben Carter         | Age: 31 | Ticket: ANNUAL_PASS
+ ID: 5003 | Name: Chloe Adams        | Age: 19 | Ticket: VIP
+ ID: 5004 | Name: David Brown        | Age: 45 | Ticket: DAY_PASS
+ ID: 5005 | Name: Emma Davis         | Age: 27 | Ticket: DAY_PASS
+ ID: 5006 | Name: Farah Khan         | Age: 36 | Ticket: ANNUAL_PASS
+ ID: 5007 | Name: George Evans       | Age: 52 | Ticket: DAY_PASS
+ ID: 5008 | Name: Hana Sato          | Age: 21 | Ticket: VIP
+
+>> Visitors ordered by age: Visitor implements Comparable<Visitor>
+ ID: 5003 | Name: Chloe Adams        | Age: 19 | Ticket: VIP
+ ID: 5008 | Name: Hana Sato          | Age: 21 | Ticket: VIP
+ ID: 5001 | Name: Alice Chen         | Age: 24 | Ticket: DAY_PASS
+ ID: 5005 | Name: Emma Davis         | Age: 27 | Ticket: DAY_PASS
+ ID: 5002 | Name: Ben Carter         | Age: 31 | Ticket: ANNUAL_PASS
+ ID: 5006 | Name: Farah Khan         | Age: 36 | Ticket: ANNUAL_PASS
+ ID: 5004 | Name: David Brown        | Age: 45 | Ticket: DAY_PASS
+ ID: 5007 | Name: George Evans       | Age: 52 | Ticket: DAY_PASS
+ The list is now in ascending age order without a separate comparator.
+
+>> The same ID means the same person (equals and hashCode):
+ alice.equals(aliceCopy) = true
+ Visitors in the list: 8; distinct visitors in the set: 8
+
+>> Invalid objects are refused, so an object cannot enter an invalid state:
+ Visitor rejected: Person ID must contain numbers only, but was: 50A1
+ Staff rejected: A staff member must be at least 16 years old.
+
+>> The overloaded constructor supplies a sensible default ticket type:
+ ID: 5009 | Name: Noah Patel         | Age:  9 | Ticket: DAY_PASS
+ The default is DAY_PASS.
+
+================================================================================
+ PART 2 - Modelling the park's attractions
+================================================================================
+
+>> One list holds different attractions; each object prints its own type:
+ [R1] Thunder Coaster      (Ride) | Operator: none                     | Capacity: 4/cycle | Waiting: 0 | Served: 0 | Cycles: 0 | Ride: Roller coaster | Min height: 120 cm
+ [S1] Dolphin Discovery    (Show) | Operator: none                     | Capacity: 10/cycle | Waiting: 0 | Served: 0 | Cycles: 0 | Show: Aquatic show | Duration: 25 min
+
+>> Assigning and removing an operator:
+Operator assigned to Thunder Coaster: Marco Silva (ID 1101, Ride Operator).
+Operator assigned to Dolphin Discovery: Lena Ortiz (ID 1102, Show Operator).
+ Coaster operator: Marco Silva (ID 1101)
+Operator removed from Thunder Coaster: Marco Silva (ID 1101).
+Operator assigned to Thunder Coaster: Marco Silva (ID 1101, Ride Operator).
+
+>> One Staff method inspects a ride and a toilet through Inspectable:
+Staff Priya Nair (ID 1103, Safety Inspector) starts inspecting ride Thunder Coaster (ID R1).
+   Status while inspection is underway: CLOSED for inspection by Priya Nair (ID 1103)
+   Result recorded: PASSED - restraints, brakes and track checked
+   Status after inspection: OPEN - last inspection: PASSED - restraints, brakes and track checked
+Staff Priya Nair (ID 1103, Safety Inspector) starts inspecting toilet Central Toilets (ID T1).
+   Status while inspection is underway: CLOSED for inspection by Priya Nair (ID 1103)
+   Result recorded: PASSED - cleaned and supplies restocked
+   Status after inspection: OPEN - last inspection: PASSED - cleaned and supplies restocked
+ Ride closed after the inspection? false
+ Toilet closed after the inspection? false
+ Ride inspection count: 1; last result: PASSED - restraints, brakes and track checked
+ [T1] Central Toilets      (Toilet) | Location: Main Plaza         | Accessible: true | OPEN - last inspection: PASSED - cleaned and supplies restocked
+
+>> A toilet cannot be used while an inspection is underway:
+Toilet Central Toilets (ID T1) used by Visitor Alice.
+ Open toilet use allowed? true
+Toilet Central Toilets (ID T1) is closed for inspection; Visitor Chloe cannot use it.
+ Use while closed allowed? false
+Toilet Central Toilets (ID T1) used by Visitor Chloe.
+ Use after reopening allowed? true
+
+>> The type rules are enforced by the class hierarchy:
+ Ride is an Attraction?      true
+ Show is an Attraction?      true
+ Show is Inspectable?        false
+ Toilet extends Attraction?  no - it only implements Inspectable
+ Toilet is Inspectable?      true
+ A generic Attraction cannot be created because the class is abstract.
+
+================================================================================
+ PART 3 - The waiting line
+================================================================================
+Operator assigned to Sky Swing: Marco Silva (ID 1201, Ride Operator).
+
+>> Five visitors join the back of the line in arrival order:
+Queued at Sky Swing (ID R2): Alice Chen (ID 5001), position 1.
+Queued at Sky Swing (ID R2): Ben Carter (ID 5002), position 2.
+Queued at Sky Swing (ID R2): Chloe Adams (ID 5003), position 3.
+Queued at Sky Swing (ID R2): David Brown (ID 5004), position 4.
+Queued at Sky Swing (ID R2): Emma Davis (ID 5005), position 5.
+Waiting line at Sky Swing (ID R2): 5 visitor(s).
+    1. ID: 5001 | Name: Alice Chen         | Age: 24 | Ticket: DAY_PASS
+    2. ID: 5002 | Name: Ben Carter         | Age: 31 | Ticket: ANNUAL_PASS
+    3. ID: 5003 | Name: Chloe Adams        | Age: 19 | Ticket: VIP
+    4. ID: 5004 | Name: David Brown        | Age: 45 | Ticket: DAY_PASS
+    5. ID: 5005 | Name: Emma Davis         | Age: 27 | Ticket: DAY_PASS
+
+>> The visitor at the front is removed next (FIFO):
+Next to be served at Sky Swing (ID R2): Alice Chen (ID 5001).
+ Returned visitor: Alice Chen (ID 5001)
+Waiting line at Sky Swing (ID R2): 4 visitor(s).
+    1. ID: 5002 | Name: Ben Carter         | Age: 31 | Ticket: ANNUAL_PASS
+    2. ID: 5003 | Name: Chloe Adams        | Age: 19 | Ticket: VIP
+    3. ID: 5004 | Name: David Brown        | Age: 45 | Ticket: DAY_PASS
+    4. ID: 5005 | Name: Emma Davis         | Age: 27 | Ticket: DAY_PASS
+
+>> Remove the new front visitor and display the line again:
+Next to be served at Sky Swing (ID R2): Ben Carter (ID 5002).
+Waiting line at Sky Swing (ID R2): 3 visitor(s).
+    1. ID: 5003 | Name: Chloe Adams        | Age: 19 | Ticket: VIP
+    2. ID: 5004 | Name: David Brown        | Age: 45 | Ticket: DAY_PASS
+    3. ID: 5005 | Name: Emma Davis         | Age: 27 | Ticket: DAY_PASS
+
+>> The line refuses operations it cannot perform:
+Warning: the waiting line at Empty Ride is empty; there is no next visitor.
+Warning: a null visitor cannot join the line at Empty Ride.
+ The Queue interface keeps arrival order; a LinkedList grows without a fixed limit and removes from the front in constant time.
+
+================================================================================
+ PART 4 - The visit history
+================================================================================
+
+>> Recording five visits; Alice is recorded twice because she was served twice:
+Visit recorded at Haunted House: Alice Chen (ID 5001), history size 1.
+Visit recorded at Haunted House: Ben Carter (ID 5002), history size 2.
+Visit recorded at Haunted House: Chloe Adams (ID 5003), history size 3.
+Visit recorded at Haunted House: Alice Chen (ID 5001), history size 4.
+Visit recorded at Haunted House: David Brown (ID 5004), history size 5.
+
+>> Membership uses Visitor.equals, so a different object for Alice is found:
+History check at Haunted House: Alice Chen (ID 5001) -> true.
+History check at Haunted House: Emma Davis (ID 5005) -> false.
+ Number of visits recorded: 5
+
+>> History in the order visitors were served:
+Visit history at Haunted House (ID R4) in service order:
+    1. ID: 5001 | Name: Alice Chen         | Age: 24 | Ticket: DAY_PASS
+    2. ID: 5002 | Name: Ben Carter         | Age: 31 | Ticket: ANNUAL_PASS
+    3. ID: 5003 | Name: Chloe Adams        | Age: 19 | Ticket: VIP
+    4. ID: 5001 | Name: Alice Chen         | Age: 24 | Ticket: DAY_PASS
+    5. ID: 5004 | Name: David Brown        | Age: 45 | Ticket: DAY_PASS
+
+>> History ordered by age:
+Visit history at Haunted House ordered by age:
+    1. ID: 5003 | Name: Chloe Adams        | Age: 19 | Ticket: VIP
+    2. ID: 5001 | Name: Alice Chen         | Age: 24 | Ticket: DAY_PASS
+    3. ID: 5001 | Name: Alice Chen         | Age: 24 | Ticket: DAY_PASS
+    4. ID: 5002 | Name: Ben Carter         | Age: 31 | Ticket: ANNUAL_PASS
+    5. ID: 5004 | Name: David Brown        | Age: 45 | Ticket: DAY_PASS
+
+>> History ordered by name, then age:
+Visit history at Haunted House ordered by name, then age:
+    1. ID: 5001 | Name: Alice Chen         | Age: 24 | Ticket: DAY_PASS
+    2. ID: 5001 | Name: Alice Chen         | Age: 24 | Ticket: DAY_PASS
+    3. ID: 5002 | Name: Ben Carter         | Age: 31 | Ticket: ANNUAL_PASS
+    4. ID: 5003 | Name: Chloe Adams        | Age: 19 | Ticket: VIP
+    5. ID: 5004 | Name: David Brown        | Age: 45 | Ticket: DAY_PASS
+ The history is an ArrayList: it grows without a fixed size and may legitimately contain the same visitor more than once.
+
+================================================================================
+ PART 5 - Operating an attraction
+================================================================================
+
+>> A ride with no operator refuses to run:
+[R5] Dragon Flight: cycle attempt 1.
+   Refused: no operator is assigned, so the ride cannot be dispatched.
+
+>> Assign an operator and add five visitors:
+Operator assigned to Dragon Flight: Marco Silva (ID 1301, Ride Operator).
+Queued at Dragon Flight (ID R5): Alice Chen (ID 5001), position 1.
+Queued at Dragon Flight (ID R5): Ben Carter (ID 5002), position 2.
+Queued at Dragon Flight (ID R5): Chloe Adams (ID 5003), position 3.
+Queued at Dragon Flight (ID R5): David Brown (ID 5004), position 4.
+Queued at Dragon Flight (ID R5): Emma Davis (ID 5005), position 5.
+   Ride before cycles                 waiting=5 served=0 cycles=0
+
+>> Run two cycles; the capacity of three is respected:
+[R5] Dragon Flight: cycle attempt 1.
+   Cycle completed: served 3 visitor(s) - Alice Chen (5001), Ben Carter (5002), Chloe Adams (5003).
+   Cycle count is now 1; waiting line has 2 visitor(s).
+[R5] Dragon Flight: cycle attempt 2.
+   Cycle completed: served 2 visitor(s) - David Brown (5004), Emma Davis (5005).
+   Cycle count is now 2; waiting line has 0 visitor(s).
+   Ride after two cycles              waiting=0 served=5 cycles=2
+Waiting line at Dragon Flight (ID R5): 0 visitor(s).
+   (the line is empty)
+Visit history at Dragon Flight (ID R5) in service order:
+    1. ID: 5001 | Name: Alice Chen         | Age: 24 | Ticket: DAY_PASS
+    2. ID: 5002 | Name: Ben Carter         | Age: 31 | Ticket: ANNUAL_PASS
+    3. ID: 5003 | Name: Chloe Adams        | Age: 19 | Ticket: VIP
+    4. ID: 5004 | Name: David Brown        | Age: 45 | Ticket: DAY_PASS
+    5. ID: 5005 | Name: Emma Davis         | Age: 27 | Ticket: DAY_PASS
+
+>> A ride refuses when its queue is empty:
+[R5] Dragon Flight: cycle attempt 3.
+   Refused: no visitors are waiting, so the ride does nothing.
+
+>> A ride refuses while it is closed for inspection:
+Queued at Dragon Flight (ID R5): Farah Khan (ID 5006), position 1.
+ Inspection started? true; closed for inspection? true
+[R5] Dragon Flight: cycle attempt 3.
+   Refused: the ride is closed for a safety inspection.
+ Inspection finished; closed for inspection? false
+ Status: OPEN - last inspection: PASSED - restraints and brakes checked
+
+>> After reopening, the waiting visitor can be served:
+[R5] Dragon Flight: cycle attempt 3.
+   Cycle completed: served 1 visitor(s) - Farah Khan (5006).
+   Cycle count is now 3; waiting line has 0 visitor(s).
+   Ride after the inspection cycle    waiting=0 served=6 cycles=3
+
+>> A ride with no operator refuses even when visitors are waiting:
+Operator removed from Dragon Flight: Marco Silva (ID 1301).
+Queued at Dragon Flight (ID R5): George Evans (ID 5007), position 1.
+[R5] Dragon Flight: cycle attempt 4.
+   Refused: no operator is assigned, so the ride cannot be dispatched.
+
+>> A show needs an operator:
+[S2] Stunt Show: cycle attempt 1.
+   Refused: no operator is assigned, so the performance cannot start.
+
+>> A show runs even when nobody is waiting; the empty performance counts:
+Operator assigned to Stunt Show: Lena Ortiz (ID 1302, Show Operator).
+   Show before its first cycle        waiting=0 served=0 cycles=0
+[S2] Stunt Show: cycle attempt 1.
+   Cycle completed with an empty house: 0 visitors served.
+   Cycle count is now 1; waiting line has 0 visitor(s).
+   Show after the empty cycle         waiting=0 served=0 cycles=1
+
+>> A show with visitors admits its batch:
+Queued at Stunt Show (ID S2): Alice Chen (ID 5001), position 1.
+Queued at Stunt Show (ID S2): Ben Carter (ID 5002), position 2.
+Queued at Stunt Show (ID S2): Chloe Adams (ID 5003), position 3.
+Queued at Stunt Show (ID S2): David Brown (ID 5004), position 4.
+Queued at Stunt Show (ID S2): Emma Davis (ID 5005), position 5.
+[S2] Stunt Show: cycle attempt 2.
+   Cycle completed: served 4 visitor(s) - Alice Chen (5001), Ben Carter (5002), Chloe Adams (5003), David Brown (5004).
+   Cycle count is now 2; waiting line has 1 visitor(s).
+   Show after a normal performance    waiting=1 served=4 cycles=2
+Waiting line at Stunt Show (ID S2): 1 visitor(s).
+    1. ID: 5005 | Name: Emma Davis         | Age: 27 | Ticket: DAY_PASS
+Visit history at Stunt Show (ID S2) in service order:
+    1. ID: 5001 | Name: Alice Chen         | Age: 24 | Ticket: DAY_PASS
+    2. ID: 5002 | Name: Ben Carter         | Age: 31 | Ticket: ANNUAL_PASS
+    3. ID: 5003 | Name: Chloe Adams        | Age: 19 | Ticket: VIP
+    4. ID: 5004 | Name: David Brown        | Age: 45 | Ticket: DAY_PASS
+ A ride and a show share the waiting line and history, but each supplies its own canRunCycle() rule through the template method in Attraction.
+
+================================================================================
+ PART 6 - Managing the park
+================================================================================
+
+>> Registering several attractions of different kinds:
+Registered attraction: Thunder Coaster (ID R10, Ride).
+Registered attraction: Dolphin Discovery (ID S10, Show).
+Registered attraction: Sky Swing (ID R11, Ride).
+ Registering the same ID again must be refused:
+Warning: attraction ID R10 is already registered; registration refused.
+Attractions registered in Jian's Theme Park: 3.
+   [R10] Thunder Coaster      (Ride) | Operator: none                     | Capacity: 4/cycle | Waiting: 0 | Served: 0 | Cycles: 0 | Ride: Roller coaster | Min height: 120 cm
+   [R11] Sky Swing            (Ride) | Operator: none                     | Capacity: 2/cycle | Waiting: 0 | Served: 0 | Cycles: 0 | Ride: Swing ride | Min height: 110 cm
+   [S10] Dolphin Discovery    (Show) | Operator: none                     | Capacity: 10/cycle | Waiting: 0 | Served: 0 | Cycles: 0 | Show: Aquatic show | Duration: 25 min
+
+>> Direct lookup by identifier (HashMap, one step rather than a search):
+Lookup succeeded: ID R10 is Thunder Coaster (Ride).
+Lookup succeeded: ID S10 is Dolphin Discovery (Show).
+Lookup failed: no attraction has ID X99.
+
+>> Recording visits; some visitors attend more than one attraction:
+Visit recorded at Thunder Coaster: Alice Chen (ID 5001), history size 1.
+Visit recorded at Thunder Coaster: Ben Carter (ID 5002), history size 2.
+Visit recorded at Thunder Coaster: Alice Chen (ID 5001), history size 3.
+Visit recorded at Dolphin Discovery: Alice Chen (ID 5001), history size 1.
+Visit recorded at Dolphin Discovery: Chloe Adams (ID 5003), history size 2.
+Visit recorded at Sky Swing: David Brown (ID 5004), history size 1.
+ Seats served by each attraction:
+   R10  Thunder Coaster      3 seat(s)
+   R11  Sky Swing            1 seat(s)
+   S10  Dolphin Discovery    2 seat(s)
+ Total seats served across the park: 6
+ Distinct visitors across the park: 4
+ Alice attended three times, but the HashSet counts her once.
+ The history uses a List because repeated visits are allowed; the distinct count uses a HashSet because people must be unique.
+
+================================================================================
+ PART 7 - Backing up and restoring the park
+================================================================================
+Registered attraction: Thunder Coaster (ID R20, Ride).
+Registered attraction: Dolphin Discovery (ID S20, Show).
+Operator assigned to Thunder Coaster: Marco Silva (ID 1401, Ride Operator).
+Operator assigned to Dolphin Discovery: Lena Ortiz (ID 1402, Show Operator).
+Visit recorded at Thunder Coaster: Alice Chen (ID 5001), history size 1.
+Visit recorded at Thunder Coaster: Ben Carter (ID 5002), history size 2.
+Queued at Thunder Coaster (ID R20): Chloe Adams (ID 5003), position 1.
+Queued at Thunder Coaster (ID R20): David Brown (ID 5004), position 2.
+[R20] Thunder Coaster: cycle attempt 1.
+   Cycle completed: served 2 visitor(s) - Chloe Adams (5003), David Brown (5004).
+   Cycle count is now 1; waiting line has 0 visitor(s).
+Queued at Thunder Coaster (ID R20): Emma Davis (ID 5005), position 1.
+Queued at Thunder Coaster (ID R20): Farah Khan (ID 5006), position 2.
+Visit recorded at Dolphin Discovery: George Evans (ID 5007), history size 1.
+Queued at Dolphin Discovery (ID S20): Hana Sato (ID 5008), position 1.
+[S20] Dolphin Discovery: cycle attempt 1.
+   Cycle completed: served 1 visitor(s) - Hana Sato (5008).
+   Cycle count is now 1; waiting line has 0 visitor(s).
+Queued at Dolphin Discovery (ID S20): Alice Chen (ID 5001), position 1.
+
+>> Original park before the backup:
+Attractions registered in Backup Test Park: 2.
+   [R20] Thunder Coaster      (Ride) | Operator: Marco Silva (ID 1401)    | Capacity: 3/cycle | Waiting: 2 | Served: 4 | Cycles: 1 | Ride: Roller coaster | Min height: 120 cm
+   [S20] Dolphin Discovery    (Show) | Operator: Lena Ortiz (ID 1402)     | Capacity: 5/cycle | Waiting: 1 | Served: 2 | Cycles: 1 | Show: Aquatic show | Duration: 25 min
+   R20 queue/history                  waiting=2 served=4 cycles=1
+   S20 queue/history                  waiting=1 served=2 cycles=1
+
+>> Saving the park to data/park-backup.txt:
+Backup complete: 2 attraction(s), 2 staff member(s), 8 visitor(s), 3 queue record(s) and 6 history record(s) written to data\park-backup.txt.
+ Backup completed? true
+
+>> Loading the backup into a fresh park:
+Restoring park from: data\park-backup.txt
+Restored 2 attraction(s), 2 staff member(s) and 8 visitor(s) from data\park-backup.txt.
+Attractions registered in Backup Test Park: 2.
+   [R20] Thunder Coaster      (Ride) | Operator: Marco Silva (ID 1401)    | Capacity: 3/cycle | Waiting: 2 | Served: 4 | Cycles: 1 | Ride: Roller coaster | Min height: 120 cm
+   [S20] Dolphin Discovery    (Show) | Operator: Lena Ortiz (ID 1402)     | Capacity: 5/cycle | Waiting: 1 | Served: 2 | Cycles: 1 | Show: Aquatic show | Duration: 25 min
+
+>> Comparing every restored detail with the original:
+   Attraction count: original=2 restored=2 -> MATCH
+   R20  details=true  operator=true  queue=true  history=true  cycles=true  -> MATCH
+   S20  details=true  operator=true  queue=true  history=true  cycles=true  -> MATCH
+ Restored park matches the original in every checked detail: true
+
+>> A missing file must not crash the program:
+Restore failed: Backup file not found: data\does-not-exist.txt
+ Missing-file load succeeded? false (the program continued and still has its original park).
+
+>> A corrupted file is read line by line; bad records are skipped:
+Restoring park from: data\corrupt-backup.txt
+Restored 1 attraction(s), 1 staff member(s) and 1 visitor(s) from data\corrupt-backup.txt.
+Restore warnings (4):
+   Line 7: unknown record type 'THIS IS NOT A VALID RECORD' - line skipped.
+   Line 8: cycle capacity must be a whole number but was 'many' - line skipped.
+   Line 9: QUEUE record needs 3 fields but had 2 - line skipped.
+   Record for unknown visitor ID '9999' was skipped.
+ Corrupt-file load succeeded? true
+ Attractions that survived: 1
+ Warnings collected: 4
+Attractions registered in Corruption Test Park: 1.
+   [R1] Damage Test Coaster  (Ride) | Operator: Sam Lee (ID 2001)        | Capacity: 2/cycle | Waiting: 1 | Served: 0 | Cycles: 1 | Ride: Coaster | Min height: 110 cm
+ try-with-resources closes every reader and writer, even when an exception is thrown.
+
+================================================================================
+ PART 8 - Running the park concurrently
+================================================================================
+Registered attraction: Dragon Flight (ID R30, Ride).
+Registered attraction: Stunt Show (ID S30, Show).
+Operator assigned to Dragon Flight: Marco Silva (ID 1501, Ride Operator).
+Operator assigned to Stunt Show: Lena Ortiz (ID 1502, Show Operator).
+Queued at Dragon Flight (ID R30): Alice Chen (ID 5001), position 1.
+Queued at Dragon Flight (ID R30): Ben Carter (ID 5002), position 2.
+Queued at Dragon Flight (ID R30): Chloe Adams (ID 5003), position 3.
+Queued at Dragon Flight (ID R30): David Brown (ID 5004), position 4.
+Queued at Dragon Flight (ID R30): Emma Davis (ID 5005), position 5.
+Queued at Dragon Flight (ID R30): Farah Khan (ID 5006), position 6.
+Queued at Dragon Flight (ID R30): George Evans (ID 5007), position 7.
+Queued at Dragon Flight (ID R30): Hana Sato (ID 5008), position 8.
+Queued at Stunt Show (ID S30): Alice Chen (ID 5001), position 1.
+Queued at Stunt Show (ID S30): Ben Carter (ID 5002), position 2.
+Queued at Stunt Show (ID S30): Chloe Adams (ID 5003), position 3.
+Queued at Stunt Show (ID S30): David Brown (ID 5004), position 4.
+Queued at Stunt Show (ID S30): Emma Davis (ID 5005), position 5.
+
+>> Four cycles each: the ride can serve 8, the show can serve 5.
+Starting 2 attraction(s) on a fixed pool of 2 worker thread(s), 4 cycle(s) each.
+[R30] Dragon Flight: cycle attempt 1.
+   Cycle completed: served 2 visitor(s) - Alice Chen (5001), Ben Carter (5002).
+   Cycle count is now 1; waiting line has 6 visitor(s).
+[S30] Stunt Show: cycle attempt 1.
+   Cycle completed: served 2 visitor(s) - Alice Chen (5001), Ben Carter (5002).
+   Cycle count is now 1; waiting line has 3 visitor(s).
+[R30] Dragon Flight: cycle attempt 2.
+   Cycle completed: served 2 visitor(s) - Chloe Adams (5003), David Brown (5004).
+   Cycle count is now 2; waiting line has 4 visitor(s).
+[S30] Stunt Show: cycle attempt 2.
+   Cycle completed: served 2 visitor(s) - Chloe Adams (5003), David Brown (5004).
+   Cycle count is now 2; waiting line has 1 visitor(s).
+[R30] Dragon Flight: cycle attempt 3.
+   Cycle completed: served 2 visitor(s) - Emma Davis (5005), Farah Khan (5006).
+   Cycle count is now 3; waiting line has 2 visitor(s).
+[S30] Stunt Show: cycle attempt 3.
+   Cycle completed: served 1 visitor(s) - Emma Davis (5005).
+   Cycle count is now 3; waiting line has 0 visitor(s).
+[R30] Dragon Flight: cycle attempt 4.
+   Cycle completed: served 2 visitor(s) - George Evans (5007), Hana Sato (5008).
+   Cycle count is now 4; waiting line has 0 visitor(s).
+[S30] Stunt Show: cycle attempt 4.
+   Cycle completed with an empty house: 0 visitors served.
+   Cycle count is now 4; waiting line has 0 visitor(s).
+All tasks finished. Task-reported seats: 13; park-wide atomic counter: 13.
+ Expected park-wide total: 13; reported park-wide total: 13
+ Totals match: true
+
+>> Final state after the concurrent run:
+Attractions registered in Concurrent Test Park: 2.
+   [R30] Dragon Flight        (Ride) | Operator: Marco Silva (ID 1501)    | Capacity: 2/cycle | Waiting: 0 | Served: 8 | Cycles: 4 | Ride: Coaster | Min height: 125 cm
+   [S30] Stunt Show           (Show) | Operator: Lena Ortiz (ID 1502)     | Capacity: 2/cycle | Waiting: 0 | Served: 5 | Cycles: 4 | Show: Live show | Duration: 20 min
+ Ride cycles: 4, seats: 8
+ Show cycles: 4, seats: 5
+ Distinct visitors served by the park: 8
+ Each task adds to one AtomicInteger, so no update is lost when the two attractions finish at the same time.
+
+================================================================================
+ End of the eight-part demonstration.
+================================================================================
