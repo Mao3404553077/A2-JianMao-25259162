@@ -77,7 +77,7 @@ Run Part 3, Part 4 and Part 6 while explaining the output.
   `AtomicInteger`.
 - Explain the race on a plain `int` and why `addAndGet` prevents a lost update.
 - Point at the interleaved cycle records in the console, then at the final
-  total (13) matching the expected value.
+  total (12) matching the expected value.
 
 ## 4:35 - 5:00 Limitations and close
 

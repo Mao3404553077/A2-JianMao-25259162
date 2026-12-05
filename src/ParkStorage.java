@@ -12,59 +12,33 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Saves a park to a text file and restores it again.
- *
- * <p>The file uses one record per line with {@code |} between the values. Staff
- * and visitors are written once, then attractions, then the queue and history
- * entries that refer to those people by identifier. That keeps the file small
- * and lets the loader rebuild one object per person so the same visitor in two
- * queues is still the same object after a restore.</p>
- *
- * <p>File handling follows Module 5: every reader and writer is opened in a
- * try-with-resources block, so it is closed whether the operation succeeds or
- * fails. The loader treats one bad line as a warning, not as a reason to throw
- * away the rest of the park. A missing or unreadable file returns a failed
- * {@link ParkLoadResult} instead of crashing the program.</p>
- *
- * @author Jian Mao (25259162)
- * @version 1.0
- */
+/** Saves a park to a pipe-delimited text file and restores it. */
 public class ParkStorage {
 
     private static final String HEADER = "PARK";
-    private static final int FORMAT_VERSION = 1;
-    private static final String SEPARATOR = "|";
+    private static final int VERSION = 1;
     private static final String NO_OPERATOR = "-";
 
     private ParkStorage() {
-        // Utility class: it is never instantiated.
     }
 
-    /**
-     * Writes the park to a text file.
-     *
-     * @param park     the park to save
-     * @param fileName the file to write
-     * @return {@code true} if the backup completed
-     */
+    /** Writes attractions, operators, queues and histories to a file. */
     public static boolean save(ThemePark park, String fileName) {
         if (park == null || fileName == null || fileName.trim().isEmpty()) {
-            System.out.println("Backup failed: a park and a file name are required.");
+            System.out.println("Backup failed: park and file name required.");
             return false;
         }
-
         File file = new File(fileName.trim());
         File parent = file.getParentFile();
         if (parent != null && !parent.exists() && !parent.mkdirs()) {
-            System.out.println("Backup failed: could not create directory " + parent.getAbsolutePath());
+            System.out.println("Backup failed: cannot create " + parent.getPath());
             return false;
         }
 
-        List<Attraction> attractions = park.getAttractions();
+        List<Attraction> list = park.getAttractions();
         Set<Staff> staff = new LinkedHashSet<>();
         Set<Visitor> visitors = new LinkedHashSet<>();
-        for (Attraction attraction : attractions) {
+        for (Attraction attraction : list) {
             if (attraction.getOperator() != null) {
                 staff.add(attraction.getOperator());
             }
@@ -72,41 +46,34 @@ public class ParkStorage {
             visitors.addAll(attraction.getVisitHistory());
         }
 
-        int queueRecords = 0;
-        int historyRecords = 0;
-        try (PrintWriter writer = new PrintWriter(new FileWriter(file))) {
-            writer.println(HEADER + SEPARATOR + FORMAT_VERSION + SEPARATOR + safe(park.getName()));
-
-            for (Staff staffMember : staff) {
-                writer.println("STAFF" + SEPARATOR + staffMember.getId() + SEPARATOR
-                        + safe(staffMember.getName()) + SEPARATOR + staffMember.getAge() + SEPARATOR
-                        + safe(staffMember.getRole()));
+        int queued = 0;
+        int records = 0;
+        try (PrintWriter out = new PrintWriter(new FileWriter(file))) {
+            out.println(HEADER + "|" + VERSION + "|" + safe(park.getName()));
+            for (Staff member : staff) {
+                out.println("STAFF|" + member.getId() + "|" + safe(member.getName())
+                        + "|" + member.getAge() + "|" + safe(member.getRole()));
             }
             for (Visitor visitor : visitors) {
-                writer.println("VISITOR" + SEPARATOR + visitor.getId() + SEPARATOR
-                        + safe(visitor.getName()) + SEPARATOR + visitor.getAge() + SEPARATOR
-                        + visitor.getTicketType());
+                out.println("VISITOR|" + visitor.getId() + "|" + safe(visitor.getName())
+                        + "|" + visitor.getAge() + "|" + visitor.getTicketType());
             }
-
-            for (Attraction attraction : attractions) {
-                writeAttraction(writer, attraction);
+            for (Attraction attraction : list) {
+                writeAttraction(out, attraction);
             }
-            for (Attraction attraction : attractions) {
+            for (Attraction attraction : list) {
                 for (Visitor visitor : attraction.getWaitingVisitors()) {
-                    writer.println("QUEUE" + SEPARATOR + attraction.getId() + SEPARATOR
-                            + visitor.getId());
-                    queueRecords++;
+                    out.println("QUEUE|" + attraction.getId() + "|" + visitor.getId());
+                    queued++;
                 }
                 for (Visitor visitor : attraction.getVisitHistory()) {
-                    writer.println("HISTORY" + SEPARATOR + attraction.getId() + SEPARATOR
-                            + visitor.getId());
-                    historyRecords++;
+                    out.println("HISTORY|" + attraction.getId() + "|" + visitor.getId());
+                    records++;
                 }
             }
-
-            writer.flush();
-            if (writer.checkError()) {
-                System.out.println("Backup failed: the file could not be written completely.");
+            out.flush();
+            if (out.checkError()) {
+                System.out.println("Backup failed: write error.");
                 return false;
             }
         } catch (IOException exception) {
@@ -114,211 +81,157 @@ public class ParkStorage {
             return false;
         }
 
-        System.out.println("Backup complete: " + attractions.size() + " attraction(s), "
-                + staff.size() + " staff member(s), " + visitors.size() + " visitor(s), "
-                + queueRecords + " queue record(s) and " + historyRecords + " history record(s) "
-                + "written to " + file.getPath() + ".");
+        System.out.println("Backup complete: " + list.size() + " attractions, " + staff.size()
+                + " staff, " + visitors.size() + " visitors, " + queued + " queued, "
+                + records + " history -> " + file.getPath());
         return true;
     }
 
-    /**
-     * Reads a park from a text file.
-     *
-     * <p>A missing file, an unreadable file or an I/O error produces a failed
-     * result. A malformed individual line produces a warning and is skipped.</p>
-     *
-     * @param fileName the file to read
-     * @return the load result, never {@code null}
-     */
+    /** Reads a park; a bad line is a warning and does not discard the rest. */
     public static ParkLoadResult load(String fileName) {
-        if (fileName == null || fileName.trim().isEmpty()) {
-            return failure("No backup file name was supplied.");
-        }
-        File file = new File(fileName.trim());
+        File file = new File(fileName == null ? "" : fileName.trim());
         if (!file.exists()) {
-            return failure("Backup file not found: " + file.getPath());
+            return failure("File not found: " + file.getPath());
         }
         if (!file.isFile() || !file.canRead()) {
-            return failure("Backup path is not a readable file: " + file.getPath());
+            return failure("Not a readable file: " + file.getPath());
         }
 
-        System.out.println("Restoring park from: " + file.getPath());
+        System.out.println("Restoring from " + file.getPath());
         List<String> warnings = new ArrayList<>();
-        Map<String, Staff> staffById = new LinkedHashMap<>();
-        Map<String, Visitor> visitorsById = new LinkedHashMap<>();
-        Map<String, Attraction> attractionsById = new LinkedHashMap<>();
-        List<String[]> queueRecords = new ArrayList<>();
-        List<String[]> historyRecords = new ArrayList<>();
-
+        Map<String, Staff> staff = new LinkedHashMap<>();
+        Map<String, Visitor> visitors = new LinkedHashMap<>();
+        Map<String, Attraction> attractions = new LinkedHashMap<>();
+        List<String[]> queues = new ArrayList<>();
+        List<String[]> histories = new ArrayList<>();
         String parkName = "Restored Park";
         boolean headerSeen = false;
         int lineNumber = 0;
 
-        try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
+        try (BufferedReader in = new BufferedReader(new FileReader(file))) {
             String line;
-            while ((line = reader.readLine()) != null) {
+            while ((line = in.readLine()) != null) {
                 lineNumber++;
-                String trimmed = line.trim();
-                if (trimmed.isEmpty() || trimmed.startsWith("#")) {
+                line = line.trim();
+                if (line.isEmpty() || line.startsWith("#")) {
                     continue;
                 }
-                String[] parts = trimmed.split("\\|", -1);
-                String recordType = parts[0].trim().toUpperCase();
+                String[] p = line.split("\\|", -1);
                 try {
-                    if ("PARK".equals(recordType)) {
-                        if (parts.length < 3) {
-                            throw new IllegalArgumentException("PARK record needs a version and a name");
-                        }
-                        headerSeen = true;
-                        if (!String.valueOf(FORMAT_VERSION).equals(parts[1].trim())) {
-                            warnings.add("Line " + lineNumber + ": format version " + parts[1].trim()
-                                    + " is not " + FORMAT_VERSION + "; attempting to read anyway.");
-                        }
-                        if (!parts[2].trim().isEmpty()) {
-                            parkName = parts[2].trim();
-                        }
-                    } else if ("STAFF".equals(recordType)) {
-                        if (parts.length != 5) {
-                            throw new IllegalArgumentException(
-                                    "STAFF record needs 5 fields but had " + parts.length);
-                        }
-                        Staff staffMember = new Staff(parts[1].trim(), parts[2].trim(),
-                                parseInt(parts[3], "staff age"), parts[4].trim());
-                        if (staffById.containsKey(staffMember.getId())) {
-                            warnings.add("Line " + lineNumber + ": duplicate staff ID "
-                                    + staffMember.getId() + " - line skipped.");
-                        } else {
-                            staffById.put(staffMember.getId(), staffMember);
-                        }
-                    } else if ("VISITOR".equals(recordType)) {
-                        if (parts.length != 5) {
-                            throw new IllegalArgumentException(
-                                    "VISITOR record needs 5 fields but had " + parts.length);
-                        }
-                        Visitor visitor = new Visitor(parts[1].trim(), parts[2].trim(),
-                                parseInt(parts[3], "visitor age"), parts[4].trim());
-                        if (visitorsById.containsKey(visitor.getId())) {
-                            warnings.add("Line " + lineNumber + ": duplicate visitor ID "
-                                    + visitor.getId() + " - line skipped.");
-                        } else {
-                            visitorsById.put(visitor.getId(), visitor);
-                        }
-                    } else if ("ATTRACTION".equals(recordType)) {
-                        // Check the ID before parsing, because parsing links the operator
-                        // to the new object and a discarded duplicate must not steal that link.
-                        if (parts.length >= 3 && attractionsById.containsKey(parts[2].trim())) {
-                            warnings.add("Line " + lineNumber + ": duplicate attraction ID "
-                                    + parts[2].trim() + " - line skipped.");
-                        } else {
-                            Attraction attraction = parseAttraction(parts, staffById, warnings,
-                                    lineNumber);
-                            if (attraction != null) {
-                                attractionsById.put(attraction.getId(), attraction);
+                    switch (p[0].trim().toUpperCase()) {
+                        case "PARK":
+                            if (p.length < 3) {
+                                throw new IllegalArgumentException("bad PARK record");
                             }
-                        }
-                    } else if ("QUEUE".equals(recordType) || "HISTORY".equals(recordType)) {
-                        if (parts.length != 3) {
-                            throw new IllegalArgumentException(recordType
-                                    + " record needs 3 fields but had " + parts.length);
-                        }
-                        if ("QUEUE".equals(recordType)) {
-                            queueRecords.add(parts);
-                        } else {
-                            historyRecords.add(parts);
-                        }
-                    } else {
-                        warnings.add("Line " + lineNumber + ": unknown record type '"
-                                + parts[0].trim() + "' - line skipped.");
+                            headerSeen = true;
+                            parkName = p[2].trim().isEmpty() ? parkName : p[2].trim();
+                            break;
+                        case "STAFF":
+                            if (p.length != 5) {
+                                throw new IllegalArgumentException("bad STAFF record");
+                            }
+                            Staff member = new Staff(p[1].trim(), p[2].trim(),
+                                    parseInt(p[3]), p[4].trim());
+                            if (staff.putIfAbsent(member.getId(), member) != null) {
+                                warnings.add("Line " + lineNumber + ": duplicate staff.");
+                            }
+                            break;
+                        case "VISITOR":
+                            if (p.length != 5) {
+                                throw new IllegalArgumentException("bad VISITOR record");
+                            }
+                            Visitor visitor = new Visitor(p[1].trim(), p[2].trim(),
+                                    parseInt(p[3]), p[4].trim());
+                            if (visitors.putIfAbsent(visitor.getId(), visitor) != null) {
+                                warnings.add("Line " + lineNumber + ": duplicate visitor.");
+                            }
+                            break;
+                        case "ATTRACTION":
+                            if (p.length >= 3 && attractions.containsKey(p[2].trim())) {
+                                warnings.add("Line " + lineNumber + ": duplicate attraction.");
+                            } else {
+                                Attraction attraction = parseAttraction(p, staff, warnings, lineNumber);
+                                attractions.put(attraction.getId(), attraction);
+                            }
+                            break;
+                        case "QUEUE":
+                            addReference(p, queues, lineNumber);
+                            break;
+                        case "HISTORY":
+                            addReference(p, histories, lineNumber);
+                            break;
+                        default:
+                            warnings.add("Line " + lineNumber + ": unknown record.");
                     }
                 } catch (IllegalArgumentException exception) {
-                    warnings.add("Line " + lineNumber + ": " + exception.getMessage()
-                            + " - line skipped.");
+                    warnings.add("Line " + lineNumber + ": " + exception.getMessage() + ".");
                 }
             }
         } catch (IOException exception) {
-            return failure("Backup could not be read: " + exception.getMessage());
+            return failure("Read failed: " + exception.getMessage());
         }
 
         if (!headerSeen) {
-            warnings.add("No PARK header was found; using the default park name '"
-                    + parkName + "'.");
+            warnings.add("No PARK header; using default name.");
         }
-
-        for (String[] record : queueRecords) {
-            applyReference(record, attractionsById, visitorsById, true, warnings);
+        for (String[] record : queues) {
+            apply(record, attractions, visitors, true, warnings);
         }
-        for (String[] record : historyRecords) {
-            applyReference(record, attractionsById, visitorsById, false, warnings);
+        for (String[] record : histories) {
+            apply(record, attractions, visitors, false, warnings);
         }
 
         ThemePark park = new ThemePark(parkName);
-        for (Attraction attraction : attractionsById.values()) {
+        for (Attraction attraction : attractions.values()) {
             park.restoreAttraction(attraction);
         }
-
-        String message = "Restored " + attractionsById.size() + " attraction(s), "
-                + staffById.size() + " staff member(s) and " + visitorsById.size()
-                + " visitor(s) from " + file.getPath() + ".";
-        System.out.println(message);
-        if (!warnings.isEmpty()) {
-            System.out.println("Restore warnings (" + warnings.size() + "):");
-            for (String warning : warnings) {
-                System.out.println("   " + warning);
-            }
+        System.out.println("Restored " + attractions.size() + " attraction(s), " + staff.size()
+                + " staff and " + visitors.size() + " visitor(s).");
+        for (String warning : warnings) {
+            System.out.println("  Warning: " + warning);
         }
-        return new ParkLoadResult(park, true, message, warnings);
+        return new ParkLoadResult(park, true, warnings);
     }
 
-    private static void writeAttraction(PrintWriter writer, Attraction attraction) {
-        String operatorId = (attraction.getOperator() == null)
-                ? NO_OPERATOR
-                : attraction.getOperator().getId();
+    private static void writeAttraction(PrintWriter out, Attraction attraction) {
+        String operator = attraction.getOperator() == null
+                ? NO_OPERATOR : attraction.getOperator().getId();
         if (attraction instanceof Ride) {
             Ride ride = (Ride) attraction;
-            writer.println("ATTRACTION" + SEPARATOR + "RIDE" + SEPARATOR + ride.getId()
-                    + SEPARATOR + safe(ride.getName()) + SEPARATOR + ride.getVisitorsPerCycle()
-                    + SEPARATOR + safe(ride.getRideType()) + SEPARATOR + ride.getMinimumHeightCm()
-                    + SEPARATOR + operatorId + SEPARATOR + ride.getCyclesRun());
+            out.println("ATTRACTION|RIDE|" + ride.getId() + "|" + safe(ride.getName())
+                    + "|" + ride.getVisitorsPerCycle() + "|" + safe(ride.getRideType())
+                    + "|" + ride.getMinimumHeightCm() + "|" + operator + "|" + ride.getCyclesRun());
         } else if (attraction instanceof Show) {
             Show show = (Show) attraction;
-            writer.println("ATTRACTION" + SEPARATOR + "SHOW" + SEPARATOR + show.getId()
-                    + SEPARATOR + safe(show.getName()) + SEPARATOR + show.getVisitorsPerCycle()
-                    + SEPARATOR + safe(show.getShowType()) + SEPARATOR + show.getDurationMinutes()
-                    + SEPARATOR + operatorId + SEPARATOR + show.getCyclesRun());
+            out.println("ATTRACTION|SHOW|" + show.getId() + "|" + safe(show.getName())
+                    + "|" + show.getVisitorsPerCycle() + "|" + safe(show.getShowType())
+                    + "|" + show.getDurationMinutes() + "|" + operator + "|" + show.getCyclesRun());
         }
     }
 
-    private static Attraction parseAttraction(String[] parts,
-                                              Map<String, Staff> staffById,
-                                              List<String> warnings,
-                                              int lineNumber) {
-        if (parts.length != 9) {
-            throw new IllegalArgumentException(
-                    "ATTRACTION record needs 9 fields but had " + parts.length);
+    private static Attraction parseAttraction(String[] p, Map<String, Staff> staff,
+                                              List<String> warnings, int lineNumber) {
+        if (p.length != 9) {
+            throw new IllegalArgumentException("bad ATTRACTION record");
         }
-        String kind = parts[1].trim().toUpperCase();
-        String id = parts[2].trim();
-        String name = parts[3].trim();
-        int capacity = parseInt(parts[4], "cycle capacity");
-        String detail = parts[5].trim();
-        int extra = parseInt(parts[6], "ride height or show duration");
-        String operatorId = parts[7].trim();
-        int cycles = parseInt(parts[8], "cycle count");
-
+        String kind = p[1].trim().toUpperCase();
+        String id = p[2].trim();
+        int capacity = parseInt(p[4]);
+        String detail = p[5].trim();
+        int extra = parseInt(p[6]);
+        int cycles = parseInt(p[8]);
         Attraction attraction;
-        if ("RIDE".equals(kind)) {
-            attraction = new Ride(id, name, capacity, detail, extra);
-        } else if ("SHOW".equals(kind)) {
-            attraction = new Show(id, name, capacity, detail, extra);
+        if (kind.equals("RIDE")) {
+            attraction = new Ride(id, p[3].trim(), capacity, detail, extra);
+        } else if (kind.equals("SHOW")) {
+            attraction = new Show(id, p[3].trim(), capacity, detail, extra);
         } else {
-            throw new IllegalArgumentException("unknown attraction kind '" + parts[1].trim() + "'");
+            throw new IllegalArgumentException("unknown attraction kind");
         }
-
-        if (!operatorId.isEmpty() && !NO_OPERATOR.equals(operatorId)) {
-            Staff operator = staffById.get(operatorId);
+        if (!p[7].trim().isEmpty() && !NO_OPERATOR.equals(p[7].trim())) {
+            Staff operator = staff.get(p[7].trim());
             if (operator == null) {
-                warnings.add("Line " + lineNumber + ": operator ID " + operatorId
-                        + " was not found; " + id + " was restored without an operator.");
+                warnings.add("Line " + lineNumber + ": operator not found.");
             } else {
                 attraction.restoreOperator(operator);
             }
@@ -327,49 +240,42 @@ public class ParkStorage {
         return attraction;
     }
 
-    private static void applyReference(String[] record,
-                                       Map<String, Attraction> attractionsById,
-                                       Map<String, Visitor> visitorsById,
-                                       boolean queue,
-                                       List<String> warnings) {
-        String attractionId = record[1].trim();
-        String visitorId = record[2].trim();
-        Attraction attraction = attractionsById.get(attractionId);
-        Visitor visitor = visitorsById.get(visitorId);
-        if (attraction == null) {
-            warnings.add("Record for unknown attraction ID '" + attractionId + "' was skipped.");
-            return;
+    private static void addReference(String[] p, List<String[]> target, int lineNumber) {
+        if (p.length != 3) {
+            throw new IllegalArgumentException("bad " + p[0] + " record");
         }
-        if (visitor == null) {
-            warnings.add("Record for unknown visitor ID '" + visitorId + "' was skipped.");
-            return;
-        }
-        if (queue) {
+        target.add(p);
+    }
+
+    private static void apply(String[] p, Map<String, Attraction> attractions,
+                              Map<String, Visitor> visitors, boolean queue,
+                              List<String> warnings) {
+        Attraction attraction = attractions.get(p[1].trim());
+        Visitor visitor = visitors.get(p[2].trim());
+        if (attraction == null || visitor == null) {
+            warnings.add("Unknown reference: " + p[1] + "/" + p[2] + ".");
+        } else if (queue) {
             attraction.restoreWaitingVisitor(visitor);
         } else {
             attraction.restoreHistoryVisitor(visitor);
         }
     }
 
-    private static int parseInt(String value, String field) {
+    private static int parseInt(String value) {
         try {
             return Integer.parseInt(value.trim());
         } catch (NumberFormatException exception) {
-            throw new IllegalArgumentException(
-                    field + " must be a whole number but was '" + value.trim() + "'");
+            throw new IllegalArgumentException("not a number: " + value.trim());
         }
     }
 
     private static String safe(String value) {
-        if (value == null) {
-            return "";
-        }
-        return value.replace(SEPARATOR, "/").replace("\r", " ").replace("\n", " ").trim();
+        return value == null ? "" : value.replace("|", "/").replace("\n", " ").trim();
     }
 
     private static ParkLoadResult failure(String message) {
         System.out.println("Restore failed: " + message);
-        return new ParkLoadResult(new ThemePark("Empty Park"), false, message,
+        return new ParkLoadResult(new ThemePark("Empty Park"), false,
                 Collections.<String>emptyList());
     }
 }

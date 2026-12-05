@@ -1,5 +1,6 @@
 {
     "java.project.sourcePaths": ["src"],
     "java.project.outputPath": "out",
-    "files.encoding": "utf8"
+    "files.encoding": "utf8",
+    "java.debug.settings.onBuildFailureProceed": true
 }

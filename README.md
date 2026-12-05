@@ -16,6 +16,9 @@ split into eight clearly marked parts. Every operation that changes the state of
 the system prints a message, so the console output is a complete trace of the
 simulation.
 
+The source is deliberately compact: about 1,700 lines across 15 classes, with
+one-line Javadoc and shared helpers instead of duplicated code.
+
 ## How to run
 
 The project needs JDK 17 or later (tested on JDK 21). It uses only the standard
@@ -46,16 +49,16 @@ All classes are in `src`, in the default package, because the brief asks for
 | `Visitor` | a person with a ticket type; `Comparable` by age |
 | `Staff` | a person with a job role, an attraction assignment and the inspection workflow |
 | `Inspectable` | interface shared by a ride and a toilet |
-| `InspectionLog` | reusable inspection state (closed, inspector, result, count) |
+| `InspectionLog` | reusable inspection state (closed, inspector, last result) |
 | `Attraction` | abstract shared machinery: queue, history, operator, capacity, cycles |
 | `Ride` | an attraction that needs a non-empty queue and can be inspected |
 | `Show` | an attraction that runs even to an empty house |
 | `Toilet` | an inspectable facility that is not an attraction; use is refused while closed |
 | `VisitorNameAgeComparator` | second history order: name first, then age |
-| `ThemePark` | `HashMap` of attractions, seat counts, distinct visitors, concurrent run |
+| `ThemePark` | `LinkedHashMap` of attractions, seat counts, distinct visitors, concurrent run |
 | `AttractionCycleTask` | one attraction's work on a worker thread |
 | `ParkStorage` | save and load a pipe-delimited text file with error handling |
-| `ParkLoadResult` | restored park, success flag, summary and warnings |
+| `ParkLoadResult` | restored park, success flag and warnings |
 | `AssignmentTwo` | the eight-part demonstration |
 
 ## Design decisions
@@ -123,7 +126,7 @@ closed, then reopens it. A ride checks `isClosedForInspection()` in
 | --- | --- | --- |
 | `Queue<Visitor>` backed by `LinkedList` | each attraction's waiting line | FIFO is the required behaviour; a linked list has no fixed capacity and removes from the front cheaply. An `ArrayList` would need shifting; a `Stack` would serve the wrong end. |
 | `List<Visitor>` backed by `ArrayList` | each attraction's visit history | The history grows without a fixed size, keeps service order, and may legitimately contain the same visitor more than once. |
-| `HashMap<String, Attraction>` | `ThemePark` | Direct lookup by attraction ID in one step instead of searching a list. |
+| `LinkedHashMap<String, Attraction>` | `ThemePark` | Direct lookup by attraction ID in one step while keeping registration order for displays. |
 | `HashSet<Visitor>` | `ThemePark.getDistinctVisitorCount()` | Unites every history and keeps one entry per person, using `Visitor.equals`/`hashCode`. |
 | `LinkedHashSet<Staff>` / `LinkedHashSet<Visitor>` | `ParkStorage.save` | Builds each person once, in a stable order, before writing records. |
 | `ArrayList` plus `Collections.sort` | history views | Sorting a copy preserves the stored service order; `Comparable` handles age and `VisitorNameAgeComparator` handles name-then-age. |
@@ -184,17 +187,17 @@ time; the interleaved records in `sample-output.txt` show that.
 | --- | --- |
 | 1 - People | Staff and visitor objects printed; visitors sorted by age; duplicate ID recognised; invalid ID and under-age staff rejected; default ticket constructor |
 | 2 - Attractions | Ride, show and toilet created; operator assigned, removed and reassigned; ride and toilet inspected through `Inspectable`; toilet use refused while closed; show is not inspectable; toilet is not an attraction |
-| 3 - Waiting line | Five arrivals queued and displayed; front visitor removed twice; line displayed after each change; empty line and null visitor refused |
+| 3 - Waiting line | Four arrivals queued and displayed; front visitor removed; line displayed again; empty line and null visitor refused |
 | 4 - Visit history | Five visits recorded (Alice twice); membership checked with a different object; count reported; service, age and name/age orders displayed |
 | 5 - Operating | Ride refuses with no operator, empty queue and closed inspection; two dispatches respect capacity; show runs empty and with visitors; counts before and after |
 | 6 - Managing the park | Three attractions registered; duplicate ID refused; lookup by ID succeeds and fails correctly; per-attraction seats, total seats and distinct visitors reported |
 | 7 - Backup | Park with queues and histories saved; fresh park restored; operators, queue order, history order and cycle counts compared; missing and corrupt files handled |
-| 8 - Concurrency | Ride and show run four cycles each on a fixed pool; interleaved output; atomic park-wide total matches the expected 13 |
+| 8 - Concurrency | Ride and show run three cycles each on a fixed pool; interleaved output; atomic park-wide total matches the expected 12 |
 
 ## Verification
 
-- `javac -encoding UTF-8 -Xlint:all` compiles all 15 source files with no
-  warnings.
+- `javac --release 17 -encoding UTF-8 -Xlint:all` compiles all 15 source files
+  with no warnings. The compact implementation is about 1,700 lines.
 - `java -cp out AssignmentTwo` completes with exit code 0 and produces the full
   eight-part trace in `sample-output.txt`.
 - The Part 7 run reports `MATCH` for the attraction count, operator, queue,
@@ -206,8 +209,8 @@ time; the interleaved records in `sample-output.txt` show that.
   restored 2 attractions with the same operators, queue sizes, history sizes and
   cycle counts, which confirms the data survives a real restart rather than only
   a second object in the same process.
-- The Part 8 run reports 13 seats from both the task totals and the atomic
-  counter.
+- The Part 8 run reports 12 seats and matches the expected value; the atomic
+  counter and the attraction histories agree.
 
 ## Assumptions and limitations
 
@@ -224,7 +227,7 @@ time; the interleaved records in `sample-output.txt` show that.
 - One process runs the park. Each attraction is run by one task at a time; the
   shared total is atomic, but the queue and history themselves are not designed
   for several threads mutating the same attraction.
-- The 40 ms pause in `AttractionCycleTask` is only there to make the overlap
+- The 30 ms pause in `AttractionCycleTask` is only there to make the overlap
   visible on the console; it is not part of the domain model.
 
 ## Submission notes
