@@ -11,14 +11,13 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /** Holds all attractions, reports totals and runs them concurrently. */
 public class ThemePark {
 
     private final String name;
     private final Map<String, Attraction> attractions = new LinkedHashMap<>();
-    private final AtomicInteger servedTotal = new AtomicInteger();
+    private int servedTotal;
 
     /** Creates an empty park. */
     public ThemePark(String name) {
@@ -81,10 +80,15 @@ public class ThemePark {
         return total;
     }
 
-    /** Atomically adds seats served by one cycle. */
-    public void addServedVisitors(int served) {
+    /** Returns the synchronized park-wide total. */
+    public synchronized int getTotalVisitorsServed() {
+        return servedTotal;
+    }
+
+    /** Adds one cycle's seats; synchronized prevents a lost update. */
+    public synchronized void addServedVisitors(int served) {
         if (served > 0) {
-            servedTotal.addAndGet(served);
+            servedTotal += served;
         }
     }
 
@@ -114,7 +118,7 @@ public class ThemePark {
     /** Runs every attraction on a fixed thread pool and returns the total. */
     public int runConcurrently(int cyclesPerAttraction) {
         if (cyclesPerAttraction < 1 || attractions.isEmpty()) {
-            return servedTotal.get();
+            return getTotalVisitorsServed();
         }
         List<Callable<Integer>> tasks = new ArrayList<>();
         for (Attraction attraction : attractions.values()) {
@@ -141,8 +145,9 @@ public class ThemePark {
                 pool.shutdownNow();
             }
         }
-        System.out.println("Park-wide total after concurrent run: " + servedTotal.get());
-        return servedTotal.get();
+        int total = getTotalVisitorsServed();
+        System.out.println("Park-wide total after concurrent run: " + total);
+        return total;
     }
 
     @Override

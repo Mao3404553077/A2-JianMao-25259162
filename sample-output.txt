@@ -285,23 +285,23 @@ Queued at Stunt Show: David Brown (ID 5004), position 4.
 Queued at Stunt Show: Emma Davis (ID 5005), position 5.
 
 >> Three cycles each; expected seats = 7 + 5:
-[S30] Stunt Show: cycle 1.
-  Served 2: Alice Chen (5001), Ben Carter (5002)
-  Cycles=1, waiting=3
 [R30] Dragon Flight: cycle 1.
   Served 3: Alice Chen (5001), Ben Carter (5002), Chloe Adams (5003)
   Cycles=1, waiting=4
-[R30] Dragon Flight: cycle 2.
-  Served 3: David Brown (5004), Emma Davis (5005), Farah Khan (5006)
-  Cycles=2, waiting=1
+[S30] Stunt Show: cycle 1.
+  Served 2: Alice Chen (5001), Ben Carter (5002)
+  Cycles=1, waiting=3
 [S30] Stunt Show: cycle 2.
   Served 2: Chloe Adams (5003), David Brown (5004)
   Cycles=2, waiting=1
-[S30] Stunt Show: cycle 3.
-  Served 1: Emma Davis (5005)
-  Cycles=3, waiting=0
+[R30] Dragon Flight: cycle 2.
+  Served 3: David Brown (5004), Emma Davis (5005), Farah Khan (5006)
+  Cycles=2, waiting=1
 [R30] Dragon Flight: cycle 3.
   Served 1: George Evans (5007)
+  Cycles=3, waiting=0
+[S30] Stunt Show: cycle 3.
+  Served 1: Emma Davis (5005)
   Cycles=3, waiting=0
 Park-wide total after concurrent run: 12
   expected=12, actual=12, match=true

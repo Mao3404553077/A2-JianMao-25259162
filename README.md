@@ -172,10 +172,10 @@ manifest, and repeated copies of the same visitor in several files.
 `ThemePark.runConcurrently` creates a fixed thread pool with one worker per
 attraction (up to four), submits one `AttractionCycleTask` per attraction and
 uses `invokeAll`, which returns only when every task has finished. Each task
-measures the seats served in a cycle and adds them to a single
-`AtomicInteger`; `addAndGet` is one atomic operation, so two attractions cannot
-lose an update through a read-modify-write race. The final total is compared
-with the task-reported total in the demonstration.
+measures the seats served in a cycle and calls `ThemePark.addServedVisitors`,
+which is `synchronized`; the plain `int` total therefore cannot lose an update
+through a read-modify-write race. The final total is reported by the
+synchronized getter.
 
 Only the printing of one cycle record is synchronised, so records do not
 interleave halfway through a line. The cycles themselves still run at the same
@@ -192,7 +192,7 @@ time; the interleaved records in `sample-output.txt` show that.
 | 5 - Operating | Ride refuses with no operator, empty queue and closed inspection; two dispatches respect capacity; show runs empty and with visitors; counts before and after |
 | 6 - Managing the park | Three attractions registered; duplicate ID refused; lookup by ID succeeds and fails correctly; per-attraction seats, total seats and distinct visitors reported |
 | 7 - Backup | Park with queues and histories saved; fresh park restored; operators, queue order, history order and cycle counts compared; missing and corrupt files handled |
-| 8 - Concurrency | Ride and show run three cycles each on a fixed pool; interleaved output; atomic park-wide total matches the expected 12 |
+| 8 - Concurrency | Ride and show run three cycles each on a fixed pool; interleaved output; synchronized park-wide total matches the expected 12 |
 
 ## Verification
 
@@ -209,8 +209,8 @@ time; the interleaved records in `sample-output.txt` show that.
   restored 2 attractions with the same operators, queue sizes, history sizes and
   cycle counts, which confirms the data survives a real restart rather than only
   a second object in the same process.
-- The Part 8 run reports 12 seats and matches the expected value; the atomic
-  counter and the attraction histories agree.
+- The Part 8 run reports 12 seats and matches the expected value; the
+  synchronized counter and the attraction histories agree.
 
 ## Assumptions and limitations
 
@@ -225,8 +225,8 @@ time; the interleaved records in `sample-output.txt` show that.
   the brief's backup requirement covers attractions, operators, queues and
   histories, not inspection history.
 - One process runs the park. Each attraction is run by one task at a time; the
-  shared total is atomic, but the queue and history themselves are not designed
-  for several threads mutating the same attraction.
+  shared total is protected by a synchronized method, but the queue and history
+  themselves are not designed for several threads mutating the same attraction.
 - The 30 ms pause in `AttractionCycleTask` is only there to make the overlap
   visible on the console; it is not part of the domain model.
 
@@ -236,5 +236,6 @@ time; the interleaved records in `sample-output.txt` show that.
   invite the tutor and unit assessor as collaborators before submitting).
 - The WakaTime report, video link and GenAI declaration are added through the
   MySCU submission comments. See `SUBMISSION-CHECKLIST.md` for the remaining
-  steps. `docs/VIDEO-PLAN.md` contains a five-minute structure and talking
-  points for the required video.
+  steps and `docs/RISK-REVIEW.md` for a point-by-point risk review.
+  `docs/VIDEO-PLAN.md` contains a five-minute structure and talking points for
+  the required video.

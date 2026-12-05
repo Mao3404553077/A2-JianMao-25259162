@@ -73,9 +73,9 @@ Run Part 3, Part 4 and Part 6 while explaining the output.
 ## 3:50 - 4:35 Part 8 concurrency
 
 - `ThemePark.runConcurrently`: `Executors.newFixedThreadPool`, `invokeAll`.
-- `AttractionCycleTask`: each task adds its served seats to one
-  `AtomicInteger`.
-- Explain the race on a plain `int` and why `addAndGet` prevents a lost update.
+- `AttractionCycleTask`: each task calls `ThemePark.addServedVisitors`.
+- Explain the race on a plain `int` and why the `synchronized` method prevents
+  a lost update.
 - Point at the interleaved cycle records in the console, then at the final
   total (12) matching the expected value.
 
@@ -83,8 +83,8 @@ Run Part 3, Part 4 and Part 6 while explaining the output.
 
 - Single day, no dates/opening hours.
 - Only attractions are backed up; toilets are facilities, not attractions.
-- One task per attraction; the atomic total is safe, the queue itself is not
-  designed for several writers.
+- One task per attraction; the synchronized total is safe, the queue itself is
+  not designed for several writers.
 - Close with the design principle: shared behaviour in one place, each subclass
   supplies only what differs.
 
