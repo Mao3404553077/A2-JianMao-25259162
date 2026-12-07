@@ -230,12 +230,11 @@ time; the interleaved records in `sample-output.txt` show that.
 - The 30 ms pause in `AttractionCycleTask` is only there to make the overlap
   visible on the console; it is not part of the domain model.
 
-## Submission notes
+## Repository and documentation
 
-- Repository: <https://github.com/Mao3404553077/A2-JianMao-25259162> (private;
-  invite the tutor and unit assessor as collaborators before submitting).
-- The WakaTime report, video link and GenAI declaration are added through the
-  MySCU submission comments. See `SUBMISSION-CHECKLIST.md` for the remaining
-  steps and `docs/RISK-REVIEW.md` for a point-by-point risk review.
-  `docs/VIDEO-PLAN.md` contains a five-minute structure and talking points for
-  the required video.
+- GitHub: <https://github.com/Mao3404553077/A2-JianMao-25259162>
+- Chinese code notes: [A2 代码思路](docs/A2-JianMao-25259162-代码思路.docx)
+
+The Java project, this README, the run scripts and `sample-output.txt` are the
+submission artefacts. The WakaTime report, video link and GenAI declaration are
+provided through the MySCU submission comments.
